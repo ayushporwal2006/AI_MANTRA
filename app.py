@@ -7,12 +7,20 @@ import plotly.express as px
 from pipeline import run
 from inference import predict
 from agents.roles import ROLES,prompt
+from database import ping_database, save_workflow_run
 
 st.set_page_config(page_title="MLTantra AI",page_icon="🧠",layout="wide")
 st.title("MLTantra AI")
 st.caption("NEURATANTRA AI  /  From raw data to deployed intelligence")
+
+@st.cache_resource(ttl=300)
+def get_mongo_status():
+    return ping_database()
+
 with st.sidebar:
     st.header("Project setup")
+    mongo_connected, mongo_message = get_mongo_status()
+    st.caption(mongo_message)
     uploaded=st.file_uploader("Dataset (CSV)",type=["csv"])
     objective=st.text_area("Business objective")
     advisor=st.checkbox("Enable configured LLM advisors",False)
@@ -42,6 +50,19 @@ if start:
         try:
             result=run(df,task,target,date,horizon,exclude,advisor,lambda e:st.write("✓ "+e["agent"]))
             st.session_state.result=(signature,result)
+            try:
+                save_workflow_run({
+                    "dataset_id":dataset_id,
+                    "objective":objective,
+                    "task":task,
+                    "target":target,
+                    "best":result["best"],
+                    "metrics":result["metrics"],
+                    "scores":result["scores"],
+                    "logs":result["logs"],
+                })
+            except Exception as mongo_error:
+                st.warning("The ML workflow completed, but MongoDB could not store the audit: "+str(mongo_error))
             status.update(label="Workflow completed",state="complete")
         except Exception as e:
             status.update(label="Workflow stopped",state="error"); st.error(str(e))

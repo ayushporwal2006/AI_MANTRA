@@ -79,3 +79,13 @@ The stages use one Python coordinator rather than 23 independent autonomous LLM 
 
 ## 9. Tests
 From the project folder, run the interpreter's `-m pytest -q` command. All demo data is synthetic. Real data may contain leakage, duplicate entities, imbalanced classes, irregular timelines or sensitive information. Exclude inappropriate features, verify split suitability and never rely on the scores alone. Random splits are for independent rows only. For time-dependent or grouped supervised records, use a different validation implementation before training. No universal minimum quality threshold or automatic production approval is implemented. Do not use this starter to make high-stakes individual decisions.
+
+## 10. MongoDB
+Set the database credentials as environment variables; do not commit them to source control:
+```powershell
+$env:MONGO_USER="aayu71986_db_user"
+$env:MONGO_PASSWORD="<database-password>"
+$env:MONGO_DB="sample_mflix"
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+Alternatively, set `MONGO_URI` to the complete MongoDB Atlas connection URI. The app stores workflow audit summaries in the `workflow_runs` collection. It does not store uploaded CSV rows or holdout predictions.
